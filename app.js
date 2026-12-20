@@ -172,7 +172,9 @@
   const recall = () => $('recall').textContent = !PRED[store.pred] ? 'Mô hình Thomson chỉ cho phép các góc lệch rất nhỏ. Thí nghiệm lại thấy hạt bật ngược.'
     : `Em đã dự đoán: "${PRED[store.pred]}". ` + (store.pred === 0 ? 'Đúng là mô hình Thomson dẫn tới điều đó, nhưng thí nghiệm lại thấy hạt bật ngược.' : 'Thật ra mô hình Thomson chỉ cho phép các góc lệch rất nhỏ. Hạt bật ngược là điều nó không giải thích được.');
 
-  function setView(v) { view = v; press('viewSeg', 'v', v); S.show(v); $('eye').hidden = v !== 'lab'; frameCam(); }
+  function setView(v) { view = v; press('viewSeg', 'v', v); S.show(v); $('eye').hidden = $('pathBtn').hidden = v !== 'lab'; frameCam(); }
+  function setPaths(on) { S.showPaths(on); $('pathBtn').setAttribute('aria-pressed', on); $('pathBtn').textContent = 'Đường đi α: ' + (on ? 'bật' : 'tắt'); }
+  $('pathBtn').onclick = () => { store.hidePaths = !store.hidePaths; save(); setPaths(!store.hidePaths); };
   function go(n) {
     step = +n; press('steps', 's', n); all('.step').forEach(x => x.hidden = x.dataset.s !== String(n)); $('panel').scrollTop = 0;
     const v = step > 2 ? 'atom' : 'lab'; if (v !== view) setView(v);
@@ -210,8 +212,8 @@
   const orbit = new THREE.OrbitControls(camera, renderer.domElement); orbit.enableDamping = true; orbit.minDistance = 1; orbit.maxDistance = 16; orbit.maxPolarAngle = 1.6;
   function frameCam() {
     const far = Math.max(1, 1.45 / camera.aspect);
-    orbit.target.set(view === 'lab' ? -.15 : 0, .4, 0);
-    camera.position.set(...(view === 'lab' ? [-.75, 2.5, 3.8] : [0, 2.1, 2.8])).multiplyScalar(far).add(orbit.target); orbit.update();
+    orbit.target.set(view === 'lab' ? -.15 : 0, view === 'lab' ? .4 : .78, 0);
+    camera.position.set(...(view === 'lab' ? [-.75, 2.5, 3.8] : [-1.5, 1.25, 3])).multiplyScalar(far).add(orbit.target); orbit.update();
   }
   function resize() {
     if (renderer.xr.isPresenting) return;
@@ -293,7 +295,7 @@
     renderer.render(scene, use);
   }
 
-  playLabel(); natMsg(); rateText(); $('angO').textContent = ''; showScope(); predicted(); setModel('T'); conditions(); setView('lab'); go(1);
+  playLabel(); natMsg(); rateText(); $('angO').textContent = ''; showScope(); setPaths(!store.hidePaths); predicted(); setModel('T'); conditions(); setView('lab'); go(1);
   renderer.setAnimationLoop(frame);
   window.Lab = { frame, get mode() { return mode; }, get data() { return data; } };   // dùng khi kiểm thử
 }

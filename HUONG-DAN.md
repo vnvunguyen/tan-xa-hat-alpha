@@ -15,6 +15,10 @@
 - AR đã thấy thẻ hoặc đã đặt lên bàn: đi vòng quanh mô hình, kính luôn ở phía người xem.
 - iPhone: bấm nút **Kính quay theo máy** một lần để cho phép dùng cảm biến. Bấm lại để tắt, khi đó chỉnh góc bằng thanh trượt.
 
+## Hiển thị đường đi
+- Phòng thí nghiệm: nút **Đường đi α** bật hoặc tắt các vết hạt. Khi tắt chỉ còn chớp sáng trên màn, đúng như người làm thí nghiệm nhìn thấy.
+- Bên trong nguyên tử: chùm hạt có tiết diện tròn, các đường đi trải ra 3 chiều. Kéo để xoay và nhìn dọc theo trục.
+
 ## Gợi ý tiến trình (khoảng 30 phút)
 1. **Dự đoán:** học sinh chọn điều mô hình Thomson dẫn tới.
 2. **Thí nghiệm:** bắn hạt, xoay kính hiển vi qua 30°, 60°, 120°, 150°, ghi số chớp sáng. Bắn nhanh 2–3 triệu hạt. Chuyển sang "Giả sử kiểu Thomson" để thấy không hạt nào lệch lớn.

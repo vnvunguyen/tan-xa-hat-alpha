@@ -123,7 +123,7 @@
   }
 
   /* ---------- Hai mô hình nguyên tử ---------- */
-  const FM = 1 / 230, CLIP = 165, RT = .56, YA = RT + .08;     // khung Rutherford: 1 đơn vị = 230 fm
+  const FM = 1 / 230, CLIP = 165, RT = .56, YA = .82;     // khung Rutherford: 1 đơn vị = 230 fm
   const gT = new T3.Group(), gR = new T3.Group(); atoms.add(gT, gR); atoms.visible = false;
   {
     const base = mat(0x1a332a, { roughness: 1, metalness: 0 });
@@ -135,14 +135,14 @@
       const y = 1 - 2 * (i + .5) / 40, r = RT * .93 * Math.cbrt(((i * 17) % 40 + .5) / 40), a = i * 2.39996, w = Math.sqrt(1 - y * y);
       mesh(e, em, r * w * Math.cos(a), YA + r * y, r * w * Math.sin(a), gT);
     }
-    put(label('Thomson: điện dương dàn đều', .095, '#ffb3d1'), 0, 1.36, 0, gT);
+    put(label('Thomson: điện dương dàn đều', .095, '#ffb3d1'), 0, 1.66, 0, gT);
   }
   const nuc = mesh(new T3.SphereGeometry(1, 24, 18), mat(0xff5533, { emissive: 0xff3311, emissiveIntensity: .6 }), 0, YA, 0, gR);
   {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(255,170,90,.8)'); r.addColorStop(1, 'rgba(255,90,40,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     put(new T3.Sprite(new T3.SpriteMaterial({ map: new T3.CanvasTexture(c), transparent: true, depthWrite: false })), 0, YA, 0, gR).scale.set(.26, .26, 1);
-    put(label('Rutherford: hạt nhân rất nhỏ', .095, '#a5e2fb'), 0, 1.36, 0, gR);
+    put(label('Rutherford: hạt nhân rất nhỏ', .095, '#a5e2fb'), 0, 1.66, 0, gR);
   }
   let subT = null, subR = null, fanT = null, fanR = null, hiT = null, hiR = null, runners = [];
   const dotGeo = new T3.SphereGeometry(.016, 10, 8);
@@ -153,18 +153,25 @@
     return [[-.8, z], [0, z], [.8 * Math.cos(a), z + .8 * Math.sin(a)]];
   }
   const orbitPath = (b, s) => P.orbit(b, s.D, CLIP).map(p => [p[0] * FM, p[1] * FM]);
-  function tube(parent, pts, color, r, op, ph, hi) {
-    const v = pts.map(p => new T3.Vector3(p[0], YA, p[1])), path = new T3.CurvePath();
+  // pts nằm trong mặt phẳng chứa trục chùm hạt; psi là góc quay mặt phẳng đó quanh trục
+  function tube(parent, pts, psi, color, r, op, ph, hi) {
+    const cy = Math.sin(psi), cz = Math.cos(psi), v = pts.map(p => new T3.Vector3(p[0], YA + p[1] * cy, p[1] * cz)), path = new T3.CurvePath();
     for (let i = 1; i < v.length; i++) path.add(new T3.LineCurve3(v[i - 1], v[i]));
     const run = path.getSpacedPoints(90);
-    const g = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(run), 120, r, 6), new T3.MeshBasicMaterial({ color, transparent: op < 1, opacity: op }));
+    const g = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(run), 80, r, 6), new T3.MeshBasicMaterial({ color, transparent: op < 1, opacity: op }));
     const d = new T3.Mesh(dotGeo, new T3.MeshBasicMaterial({ color: 0xffffff })); if (hi) d.scale.setScalar(1.7);
     g.add(d); parent.add(g); runners.push({ d, run, ph, hi });
   }
+  const RINGS = [[0, 1], [.22, 5], [.48, 7], [.74, 9], [1, 11]], PSI = .6;      // [bán kính tương đối, số hạt]; PSI: mặt phẳng của hạt đang chọn
   const group = p => { const g = new T3.Group(); p.add(g); return g; };
   function setFan(s) {
     drop(fanT); drop(fanR); fanT = group(gT); fanR = group(gR); runners = runners.filter(r => r.hi);
-    for (let i = -6; i <= 6; i++) { const ph = (i * .37 + 9) % 1; tube(fanT, thomsonPath(i / 6.6 * s.R, s), CT, .004, .75, ph); tube(fanR, orbitPath(i * 18 || .01, s), CR, .004, .6, ph); }
+    // Chùm hạt có tiết diện tròn: các vòng đồng tâm quanh trục, mỗi vòng cùng một tham số va chạm
+    let n = 0;
+    RINGS.forEach(([f, count], k) => {
+      const pT = thomsonPath(f * .92 * s.R, s), pR = orbitPath(f * 115 || .01, s);
+      for (let i = 0; i < count; i++) { const psi = (i + k * .5) / count * 2 * Math.PI, ph = (n++ * .618) % 1; tube(fanT, pT, psi, CT, .004, .75, ph); tube(fanR, pR, psi, CR, .004, .65, ph); }
+    });
     nuc.scale.setScalar(Math.max(.02, s.Rn * FM));
     drop(subT); drop(subR); drop(foilLabel);
     subT = put(label('Cả nguyên tử, rộng ' + (Math.round(2 * s.R / 1000) * 1000).toLocaleString('vi-VN') + ' fm', .075), 0, .1, .84, gT);
@@ -174,7 +181,7 @@
   }
   function setB(b, s) {
     drop(hiT); drop(hiR); hiT = group(gT); hiR = group(gR); runners = runners.filter(r => !r.hi);
-    tube(hiT, thomsonPath(b, s), 0xffd23f, .011, 1, 0, true); tube(hiR, orbitPath(b || .01, s), 0xffd23f, .011, 1, 0, true);
+    tube(hiT, thomsonPath(b, s), PSI, 0xffd23f, .011, 1, 0, true); tube(hiR, orbitPath(b || .01, s), PSI, 0xffd23f, .011, 1, 0, true);
   }
   function setModel(m) { gT.visible = m === 'T'; gR.visible = m === 'R'; }   // mỗi lần chỉ hiện một mô hình
   let clock = 0;
@@ -186,6 +193,7 @@
   window.Scene3D = {
     stage, lab, atoms, shoot, setFan, setB, setModel,
     labelZoom(k) { zoom = k; stage.traverse(o => { const z = o.userData.size; if (z) o.scale.set(z[0] * k, z[1] * k, 1); }); },
+    showPaths(on) { segs.visible = balls.visible = on; },      // tắt thì chỉ còn chớp sáng trên màn
     setScope(deg) { scope.rotation.y = -deg * DEG; },
     show(v) { lab.visible = v === 'lab'; atoms.visible = v === 'atom'; },
     step(dt) { if (lab.visible) stepTracks(dt); else stepAtoms(dt); }
