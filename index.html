@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tán xạ hạt alpha</title>
+<meta name="claude:search" content="Thí nghiệm ảo 3D/AR tán xạ hạt alpha trên lá vàng của Rutherford, bằng tiếng Việt. Học sinh dự đoán, bắn hạt, xoay kính hiển vi đếm chớp sáng, rồi so sánh mô hình nguyên tử Thomson và Rutherford với số liệu. Giao diện phòng tối, màn huỳnh quang xanh. Còn gọi là gold foil experiment, Geiger–Marsden.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="view" aria-label="Mô hình 3D của thí nghiệm">
+    <video id="cam" playsinline muted></video>
+    <canvas id="gl"></canvas>
+    <header>
+      <h1>Tán xạ hạt alpha</h1>
+      <div class="seg" id="viewSeg">
+        <button data-v="lab" aria-pressed="true">Phòng thí nghiệm</button>
+        <button data-v="atom" aria-pressed="false">Bên trong nguyên tử</button>
+      </div>
+    </header>
+    <div id="eye"><canvas id="eyeC" width="240" height="240"></canvas><p>Kính hiển vi ở <b id="eyeA"></b><br><span id="eyeN"></span></p></div>
+    <p id="arMsg" role="status" hidden></p>
+    <footer>
+      <button id="arBtn" class="main">Mở AR</button>
+      <button id="resetCam">Đặt lại góc nhìn</button>
+      <label id="arScaleBox" hidden>Cỡ <input id="arScale" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
+      <button id="panelBtn" hidden aria-expanded="false">Hiện bảng</button>
+    </footer>
+  </section>
+
+  <section id="panel" aria-label="Hướng dẫn và số liệu">
+    <nav id="steps">
+      <button data-s="1" aria-pressed="true">Dự đoán</button>
+      <button data-s="2" aria-pressed="false">Thí nghiệm</button>
+      <button data-s="3" aria-pressed="false">So sánh</button>
+      <button data-s="4" aria-pressed="false">Kết luận</button>
+    </nav>
+
+    <div class="step" data-s="1">
+      <h2>Bắn hạt alpha vào lá vàng thì sao?</h2>
+      <p>Năm 1909, nguyên tử được hình dung theo J. J. Thomson: một khối cầu tích điện dương dàn đều, êlectron nằm rải rác bên trong. Geiger và Marsden chiếu hạt α (điện tích +2e, bay khoảng 16 000 km/s) vào lá kim loại mỏng và đếm chớp sáng trên màn kẽm sunfua.</p>
+      <p><b>Nếu nguyên tử đúng như Thomson nghĩ, em dự đoán hạt α sẽ thế nào?</b></p>
+      <div id="predict" class="opts"></div>
+      <p id="predictMsg" class="note" role="status"></p>
+      <button class="main go" data-go="2">Vào phòng thí nghiệm</button>
+    </div>
+
+    <div class="step" data-s="2" hidden>
+      <h2>Đếm hạt theo góc lệch</h2>
+      <dl id="stats">
+        <div><dt>Đã bắn</dt><dd id="nAll">0</dd></div>
+        <div><dt>Lệch quá 10°</dt><dd id="n10">0</dd></div>
+        <div><dt>Bật ngược, quá 90°</dt><dd id="n90">0</dd></div>
+      </dl>
+      <div class="row">
+        <button id="play" class="main">Dừng bắn</button>
+        <button id="mil">Bắn nhanh 1 triệu</button>
+        <button id="clear">Xoá số liệu</button>
+      </div>
+      <label class="f">Góc đặt kính hiển vi <output id="angO"></output><input id="ang" type="range" min="0" max="165" step="5" value="60"></label>
+      <label class="f">Tốc độ bắn <output id="rateO"></output><input id="rate" type="range" min="1" max="5.3" step="0.1" value="4.3"></label>
+      <label class="f">Lá kim loại <select id="metal"></select></label>
+      <label class="f">Bề dày lá <output id="tO"></output><input id="thick" type="range" min="0.1" max="2" step="0.1" value="0.4"></label>
+      <label class="f">Động năng hạt α <output id="EO"></output><input id="energy" type="range" min="4" max="7.7" step="0.1" value="5.5"></label>
+      <fieldset><legend>Nguyên tử trong lá kim loại</legend>
+        <div class="seg light" id="natSeg">
+          <button data-m="R" aria-pressed="true">Thực nghiệm</button>
+          <button data-m="T" aria-pressed="false">Giả sử kiểu Thomson</button>
+        </div>
+        <p class="note" id="natMsg"></p>
+      </fieldset>
+      <p class="note">Vết cam: hạt lệch quá 10°. Vết xanh: hạt gần như đi thẳng, chỉ vẽ một phần nhỏ số hạt đã bắn. Đổi điều kiện sẽ xoá số liệu cũ.</p>
+      <button class="main go" data-go="3">So sánh hai mô hình</button>
+    </div>
+
+    <div class="step" data-s="3" hidden>
+      <h2>Mô hình nào khớp số liệu?</h2>
+      <p>Xem bên trong nguyên tử: thay đổi tham số va chạm <i>b</i>, tức khoảng cách từ đường bay ban đầu tới tâm. Vết vàng là hạt có b đang chọn.</p>
+      <div class="seg light" id="modSeg">
+        <button data-m="both" aria-pressed="true">Cả hai</button>
+        <button data-m="T" aria-pressed="false">Thomson</button>
+        <button data-m="R" aria-pressed="false">Rutherford</button>
+      </div>
+      <label class="f">Tham số va chạm b <output id="bO"></output><input id="b" type="range" min="0" max="160" step="1" value="12"></label>
+      <div id="defl">
+        <p><i class="k T"></i>Thomson <b id="dT"></b><span>lệch nhiều nhất qua một nguyên tử: <span id="dTm"></span></span></p>
+        <p><i class="k R"></i>Rutherford <b id="dR"></b><span>tới gần tâm nhất: <span id="rMin"></span></span></p>
+      </div>
+      <h3>Số hạt theo góc lệch</h3>
+      <p class="note"><i class="k M"></i>Số liệu đo &nbsp; <i class="k T"></i>Thomson dự đoán &nbsp; <i class="k R"></i>Rutherford dự đoán. Trục đứng chia theo luỹ thừa 10.</p>
+      <div id="chartBox"><svg id="chart" role="img" aria-label="Số hạt đếm được theo góc lệch, so với hai mô hình"></svg><div id="tip" hidden></div></div>
+      <p id="few" class="note"></p>
+      <table id="cmp"><thead><tr><th>Số hạt</th><th>Đo được</th><th>Thomson</th><th>Rutherford</th></tr></thead><tbody></tbody></table>
+      <p id="verdict"></p>
+      <div class="row"><button id="mil2">Bắn thêm 1 triệu</button><button id="copy">Chép số liệu</button></div>
+      <details><summary>Bảng số liệu theo góc</summary><table id="raw"><thead><tr><th>Góc</th><th>Đo được</th><th>Thomson</th><th>Rutherford</th></tr></thead><tbody></tbody></table></details>
+      <button class="main go" data-go="4">Rút ra kết luận</button>
+    </div>
+
+    <div class="step" data-s="4" hidden>
+      <h2>Hạt nhân nhỏ, đặc, mang điện dương</h2>
+      <p id="recall"></p>
+      <ul id="why">
+        <li><b>Hầu hết hạt đi thẳng</b> vì nguyên tử gần như rỗng.</li>
+        <li><b>Một số hạt lệch góc lớn</b> vì đi sát một vật mang điện dương rất tập trung.</li>
+        <li><b>Rất ít hạt bật ngược</b> vì vật đó rất nhỏ và nặng hơn hạt α nhiều. Với điều kiện đang chọn, cứ khoảng <span id="oneIn"></span> hạt mới có một hạt lệch quá 90°.</li>
+        <li><b>Hạt nhân nhỏ hơn</b> <span id="dNow"></span>, khoảng cách gần nhất hạt α tới được, trong khi bán kính nguyên tử <span id="rNow"></span>.</li>
+      </ul>
+      <p>Mô hình Rutherford vẫn chưa giải thích được vì sao êlectron không rơi vào hạt nhân và vì sao quang phổ nguyên tử là quang phổ vạch. Bohr tiếp tục từ đó năm 1913.</p>
+      <h3>Tự kiểm tra</h3>
+      <div id="quiz"></div>
+      <p id="score" role="status"></p>
+      <details><summary>Mô phỏng này tính thế nào?</summary>
+        <p>Rutherford: tỉ lệ hạt lệch quá θ là P = πnt(D/2)²cot²(θ/2), với D = 2Ze²/(4πε₀E). Thomson: hạt lệch rất nhẹ ở từng nguyên tử, cộng dồn ngẫu nhiên qua cả lá, nên góc lệch phân bố theo hàm Gauss.</p>
+        <p>Số liệu "thực nghiệm" là số ngẫu nhiên sinh theo công thức Rutherford, công thức mà Geiger và Marsden đã kiểm chứng năm 1913; đó không phải số liệu gốc của họ. Tốc độ bắn nhanh hơn nguồn thật.</p>
+        <p>Đã lược bỏ: tán xạ nhiều lần ở góc nhỏ trong mô hình Rutherford, mất năng lượng trong lá, sự giật lùi của hạt nhân, lực hạt nhân. Vết hạt được vẽ xoay về gần mặt phẳng ngang để chạm màn; góc lệch vẫn đúng. Số đếm của kính tính trên cả vành góc θ ± 5°.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<dialog id="arDlg">
+  <h2>Chọn cách xem AR</h2>
+  <div id="arXr" hidden><button id="goXr" class="main">Đặt lên mặt bàn</button><p>Dùng máy này để quét mặt bàn rồi chạm để đặt. Không cần thẻ.</p></div>
+  <div><button id="goCam" class="main">Camera và thẻ AR</button><p>Đưa thẻ vào khung hình, mô hình đứng trên thẻ. Không có thẻ vẫn xem được: kéo để xoay, chụm để phóng.</p></div>
+  <div id="card"></div>
+  <p class="note">In thẻ cạnh khoảng 8 cm, chừa viền trắng, hoặc mở thẻ trên một màn hình khác.</p>
+  <p id="arErr" class="err" role="alert"></p>
+  <div class="row"><button id="printCard">In thẻ AR</button><button id="closeDlg">Đóng</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="physics.js"></script>
+<script src="scene.js"></script>
+<script src="ar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
