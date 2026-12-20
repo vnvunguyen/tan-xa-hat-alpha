@@ -16,7 +16,7 @@
 - iPhone: bấm nút **Kính quay theo máy** một lần để cho phép dùng cảm biến. Bấm lại để tắt, khi đó chỉnh góc bằng thanh trượt.
 
 ## Hiển thị đường đi
-- Phòng thí nghiệm: nút **Đường đi α** bật hoặc tắt các vết hạt. Khi tắt chỉ còn chớp sáng trên màn, đúng như người làm thí nghiệm nhìn thấy.
+- Phòng thí nghiệm: nút **Đường đi α** bật hoặc tắt các vết hạt. Mỗi lần mở chương trình, đường đi được ẩn: chỉ có chớp sáng trên màn, đúng như người làm thí nghiệm nhìn thấy.
 - Bên trong nguyên tử: chùm hạt có tiết diện tròn, các đường đi trải ra 3 chiều. Kéo để xoay và nhìn dọc theo trục.
 
 ## Gợi ý tiến trình (khoảng 30 phút)

@@ -174,7 +174,7 @@
 
   function setView(v) { view = v; press('viewSeg', 'v', v); S.show(v); $('eye').hidden = $('pathBtn').hidden = v !== 'lab'; frameCam(); }
   function setPaths(on) { S.showPaths(on); $('pathBtn').setAttribute('aria-pressed', on); $('pathBtn').textContent = 'Đường đi α: ' + (on ? 'bật' : 'tắt'); }
-  $('pathBtn').onclick = () => { store.hidePaths = !store.hidePaths; save(); setPaths(!store.hidePaths); };
+  $('pathBtn').onclick = () => setPaths($('pathBtn').getAttribute('aria-pressed') !== 'true');
   function go(n) {
     step = +n; press('steps', 's', n); all('.step').forEach(x => x.hidden = x.dataset.s !== String(n)); $('panel').scrollTop = 0;
     const v = step > 2 ? 'atom' : 'lab'; if (v !== view) setView(v);
@@ -295,7 +295,7 @@
     renderer.render(scene, use);
   }
 
-  playLabel(); natMsg(); rateText(); $('angO').textContent = ''; showScope(); setPaths(!store.hidePaths); predicted(); setModel('T'); conditions(); setView('lab'); go(1);
+  playLabel(); natMsg(); rateText(); $('angO').textContent = ''; showScope(); setPaths(false); predicted(); setModel('T'); conditions(); setView('lab'); go(1);
   renderer.setAnimationLoop(frame);
   window.Lab = { frame, get mode() { return mode; }, get data() { return data; } };   // dùng khi kiểm thử
 }
