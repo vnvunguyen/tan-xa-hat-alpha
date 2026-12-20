@@ -20,9 +20,14 @@
         <button data-v="atom" aria-pressed="false">Bên trong nguyên tử</button>
       </div>
     </header>
-    <div id="eye"><canvas id="eyeC" width="240" height="240"></canvas><p>Kính hiển vi ở <b id="eyeA"></b><br><span id="eyeN"></span></p></div>
     <p id="arMsg" role="status" hidden></p>
     <footer>
+      <div id="eye"><canvas id="eyeC" width="240" height="240"></canvas><p>Kính hiển vi ở <b id="eyeA"></b><br><span id="eyeN"></span></p><button id="followBtn" aria-pressed="true" hidden>Kính quay theo máy: bật</button></div>
+      <div class="seg modSeg" id="modSegView" hidden>
+        <button data-m="T" aria-pressed="true">Thomson</button>
+        <button data-m="R" aria-pressed="false">Rutherford</button>
+      </div>
+      <i class="br"></i>
       <button id="arBtn" class="main">Mở AR</button>
       <button id="resetCam">Đặt lại góc nhìn</button>
       <label id="arScaleBox" hidden>Cỡ <input id="arScale" type="range" min="0.4" max="2.5" step="0.05" value="1"></label>
@@ -59,7 +64,8 @@
         <button id="mil">Bắn nhanh 1 triệu</button>
         <button id="clear">Xoá số liệu</button>
       </div>
-      <label class="f">Góc đặt kính hiển vi <output id="angO"></output><input id="ang" type="range" min="0" max="165" step="5" value="60"></label>
+      <label class="f">Góc đặt kính hiển vi <output id="angO"></output><input id="ang" type="range" min="0" max="165" step="1" value="60"></label>
+      <p class="note" id="followNote" hidden>Quay điện thoại sang trái hoặc phải để đưa kính quanh lá kim loại. Khi AR đã thấy thẻ hoặc đã đặt lên bàn, hãy đi vòng quanh: kính luôn ở phía bạn đứng.</p>
       <label class="f">Tốc độ bắn <output id="rateO"></output><input id="rate" type="range" min="1" max="5.3" step="0.1" value="4.3"></label>
       <label class="f">Lá kim loại <select id="metal"></select></label>
       <label class="f">Bề dày lá <output id="tO"></output><input id="thick" type="range" min="0.1" max="2" step="0.1" value="0.4"></label>
@@ -77,10 +83,9 @@
 
     <div class="step" data-s="3" hidden>
       <h2>Mô hình nào khớp số liệu?</h2>
-      <p>Xem bên trong nguyên tử: thay đổi tham số va chạm <i>b</i>, tức khoảng cách từ đường bay ban đầu tới tâm. Vết vàng là hạt có b đang chọn.</p>
-      <div class="seg light" id="modSeg">
-        <button data-m="both" aria-pressed="true">Cả hai</button>
-        <button data-m="T" aria-pressed="false">Thomson</button>
+      <p>Chọn từng mô hình để xem bên trong nguyên tử, rồi thay đổi tham số va chạm <i>b</i>, tức khoảng cách từ đường bay ban đầu tới tâm. Vết vàng là hạt có b đang chọn.</p>
+      <div class="seg light modSeg">
+        <button data-m="T" aria-pressed="true">Thomson</button>
         <button data-m="R" aria-pressed="false">Rutherford</button>
       </div>
       <label class="f">Tham số va chạm b <output id="bO"></output><input id="b" type="range" min="0" max="160" step="1" value="12"></label>

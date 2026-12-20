@@ -10,10 +10,15 @@
 2. **Camera và thẻ AR:** hướng camera vào thẻ, mô hình đứng trên thẻ. Xoay thẻ để xem các phía. Không có thẻ thì kéo để xoay.
 3. **Đặt lên mặt bàn:** nút này chỉ hiện trên máy hỗ trợ (Android có ARCore, dùng Chrome). Quét mặt bàn rồi chạm để đặt.
 
+## Kính hiển vi quay theo điện thoại
+- Chưa có thẻ hoặc chưa đặt lên bàn: quay điện thoại sang trái, phải thì kính quay quanh lá kim loại cùng chiều.
+- AR đã thấy thẻ hoặc đã đặt lên bàn: đi vòng quanh mô hình, kính luôn ở phía người xem.
+- iPhone: bấm nút **Kính quay theo máy** một lần để cho phép dùng cảm biến. Bấm lại để tắt, khi đó chỉnh góc bằng thanh trượt.
+
 ## Gợi ý tiến trình (khoảng 30 phút)
 1. **Dự đoán:** học sinh chọn điều mô hình Thomson dẫn tới.
 2. **Thí nghiệm:** bắn hạt, xoay kính hiển vi qua 30°, 60°, 120°, 150°, ghi số chớp sáng. Bắn nhanh 2–3 triệu hạt. Chuyển sang "Giả sử kiểu Thomson" để thấy không hạt nào lệch lớn.
-3. **So sánh:** đổi tham số va chạm b, đối chiếu đường dự đoán của hai mô hình với số liệu.
+3. **So sánh:** xem lần lượt mô hình Thomson rồi Rutherford, đổi tham số va chạm b, đối chiếu đường dự đoán của hai mô hình với số liệu.
 4. **Kết luận:** rút ra cấu tạo nguyên tử, làm 4 câu tự kiểm tra.
 
 Câu hỏi mở rộng: thay vàng bằng nhôm hoặc tăng bề dày lá thì số hạt bật ngược đổi thế nào? Tỉ lệ này phụ thuộc Z² và tỉ lệ thuận với bề dày.

@@ -28,6 +28,7 @@
     return { pos: t, quat: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r1, up, z)) };
   }
 
+  const SIZE = 800;                                            // cạnh dài ảnh đưa vào nhận thẻ
   const FOCAL = .85;                                           // tiêu cự ≈ 0,85 × cạnh dài khung hình
   const cam = { on: false, seen: -1e9, video: null, stream: null, frame: 0, warn: '' };
   let det = null; const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -52,16 +53,38 @@
   // Gọi mỗi khung hình; trả về tư thế mới nếu thấy thẻ
   function track(now) {
     const v = cam.video; if (!cam.on || !det || v.readyState < 2 || cam.frame++ % 2) return null;
-    const k = 640 / Math.max(v.videoWidth, v.videoHeight), w = cv.width = Math.round(v.videoWidth * k), h = cv.height = Math.round(v.videoHeight * k);
+    const k = SIZE / Math.max(v.videoWidth, v.videoHeight), w = cv.width = Math.round(v.videoWidth * k), h = cv.height = Math.round(v.videoHeight * k);
     cx.drawImage(v, 0, 0, w, h);
     const m = det.detect(cx.getImageData(0, 0, w, h)).find(m => m.id === ID); if (!m) return null;
-    const p = pose(m.corners, w, h, FOCAL * 640); if (p) cam.seen = now;
+    const p = pose(m.corners, w, h, FOCAL * SIZE); if (p) cam.seen = now;
     return p;
   }
   // Góc nhìn dọc của camera ảo để khớp video hiển thị kiểu "cover"
   function fovY(W, H) {
     const v = cam.video, s = Math.max(W / v.videoWidth, H / v.videoHeight);
     return 2 * Math.atan(H / 2 / (FOCAL * Math.max(v.videoWidth, v.videoHeight) * s)) * 180 / Math.PI;
+  }
+
+  /* Hướng quay ngang của điện thoại (radian, ngược chiều kim đồng hồ là dương), từ con quay hồi chuyển.
+     Dùng cả hướng ống kính lẫn cạnh trên của máy để vẫn đúng khi máy dựng đứng hay nằm ngang. */
+  const motion = { yaw: null, at: -1e9 };
+  const eul = new THREE.Euler(), qd = new THREE.Quaternion(), qs = new THREE.Quaternion(), back = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), Zaxis = new THREE.Vector3(0, 0, 1);
+  function onTilt(e) {
+    if (e.alpha == null || e.beta == null) return;
+    const k = Math.PI / 180, scr = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    qd.setFromEuler(eul.set(e.beta * k, e.alpha * k, -e.gamma * k, 'YXZ')).multiply(back).multiply(qs.setFromAxisAngle(Zaxis, -scr * k));
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(qd), u = new THREE.Vector3(0, 1, 0).applyQuaternion(qd);
+    const x = f.x - u.x * f.y, z = f.z - u.z * f.y;
+    motion.yaw = Math.atan2(-x, -z); motion.at = performance.now();
+  }
+  // iPhone đòi xin phép từ một lần bấm; máy khác nghe được ngay
+  async function startMotion(fromTap) {
+    const D = window.DeviceOrientationEvent; if (!D) return false;
+    const listen = () => { removeEventListener('deviceorientation', onTilt); addEventListener('deviceorientation', onTilt); };
+    listen();                                     // máy không đòi phép sẽ gửi dữ liệu ngay
+    if (D.requestPermission) { if (!fromTap) return false; try { if (await D.requestPermission() !== 'granted') return false; } catch (e) { return false; } }
+    listen();
+    return true;
   }
 
   const xrOK = () => navigator.xr ? navigator.xr.isSessionSupported('immersive-ar').catch(() => false) : Promise.resolve(false);
@@ -83,5 +106,5 @@
       }
     };
   }
-  window.ARKit = { cardSVG, pose, startCam, stopCam, track, fovY, cam, xrOK, startXR, FOCAL };
+  window.ARKit = { cardSVG, pose, startCam, stopCam, track, fovY, cam, xrOK, startXR, FOCAL, motion, startMotion };
 })();

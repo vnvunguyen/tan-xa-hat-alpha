@@ -123,7 +123,7 @@
   }
 
   /* ---------- Hai mô hình nguyên tử ---------- */
-  const FM = 1 / 230, CLIP = 165, RT = .56, YA = RT + .08, XA = .9;     // khung Rutherford: 1 đơn vị = 230 fm
+  const FM = 1 / 230, CLIP = 165, RT = .56, YA = RT + .08;     // khung Rutherford: 1 đơn vị = 230 fm
   const gT = new T3.Group(), gR = new T3.Group(); atoms.add(gT, gR); atoms.visible = false;
   {
     const base = mat(0x1a332a, { roughness: 1, metalness: 0 });
@@ -176,10 +176,7 @@
     drop(hiT); drop(hiR); hiT = group(gT); hiR = group(gR); runners = runners.filter(r => !r.hi);
     tube(hiT, thomsonPath(b, s), 0xffd23f, .011, 1, 0, true); tube(hiR, orbitPath(b || .01, s), 0xffd23f, .011, 1, 0, true);
   }
-  function setModels(m) {
-    gT.visible = m !== 'R'; gR.visible = m !== 'T';
-    gT.position.x = m === 'both' ? -XA : 0; gR.position.x = m === 'both' ? XA : 0;
-  }
+  function setModel(m) { gT.visible = m === 'T'; gR.visible = m === 'R'; }   // mỗi lần chỉ hiện một mô hình
   let clock = 0;
   function stepAtoms(dt) {
     clock += dt;
@@ -187,7 +184,7 @@
   }
 
   window.Scene3D = {
-    stage, lab, atoms, shoot, setFan, setB, setModels,
+    stage, lab, atoms, shoot, setFan, setB, setModel,
     labelZoom(k) { zoom = k; stage.traverse(o => { const z = o.userData.size; if (z) o.scale.set(z[0] * k, z[1] * k, 1); }); },
     setScope(deg) { scope.rotation.y = -deg * DEG; },
     show(v) { lab.visible = v === 'lab'; atoms.visible = v === 'atom'; },

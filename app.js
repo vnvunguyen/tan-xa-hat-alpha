@@ -114,8 +114,41 @@
   }
   for (const id of ['metal', 'energy', 'thick']) $(id).addEventListener('input', () => { wipe(); conditions(); });
   $('b').addEventListener('input', impact);
-  const ang = () => { $('angO').textContent = $('ang').value + '°'; S.setScope(+$('ang').value); sparks = []; dirty = true; };
-  $('ang').addEventListener('input', ang);
+  /* Kính hiển vi: phi là góc có dấu quanh lá kim loại (dương: phía gần người xem), góc lệch θ = |phi| */
+  let phi = 60 * DEG, follow = true, yaw0 = null, tracked = false;
+  const LIM = 165 * DEG;                          // quá góc này kính chạm hộp chì
+  function showScope() {
+    const a = Math.round(Math.abs(phi) / DEG);
+    S.setScope(phi / DEG);
+    if (+$('ang').value !== a || !$('angO').textContent) { $('ang').value = a; $('angO').textContent = a + '°'; sparks = []; dirty = true; }
+  }
+  $('ang').addEventListener('input', () => { if (tracked) setFollow(false); phi = (phi < 0 ? -1 : 1) * $('ang').value * DEG; $('angO').textContent = ''; showScope(); });
+  function setFollow(on) { follow = on; yaw0 = null; followText(); }
+  function followText() {
+    const ready = tracked || ARKit.motion.yaw != null, on = follow && ready, t = ready || !follow ? 'Kính quay theo máy: ' + (on ? 'bật' : 'tắt') : noSensor ? 'Máy không có cảm biến xoay' : 'Cho kính quay theo máy';
+    const b = $('followBtn'); if (b.textContent !== t) { b.textContent = t; b.setAttribute('aria-pressed', on); }
+  }
+  let noSensor = false;
+  const eyeP = new THREE.Vector3();
+  function followPhone(dt) {
+    const showBtn = canFollow() && view === 'lab'; if ($('followBtn').hidden === showBtn) { $('followBtn').hidden = !showBtn; $('followNote').hidden = !showBtn; }
+    followText();
+    const yaw = performance.now() - ARKit.motion.at < 1000 ? ARKit.motion.yaw : null;
+    if (!follow || view !== 'lab') { yaw0 = null; return; }
+    if (tracked) {                                // AR đã định vị: kính ở phía người xem đang đứng
+      yaw0 = null; S.stage.updateMatrixWorld(true);
+      if (mode === 'xr') eyeP.setFromMatrixPosition(renderer.xr.getCamera().matrixWorld); else eyeP.set(0, 0, 0);
+      S.stage.worldToLocal(eyeP);
+      if (Math.hypot(eyeP.x, eyeP.z) < .25 * Math.abs(eyeP.y)) return;      // nhìn thẳng từ trên xuống thì giữ nguyên
+      const to = Math.max(-LIM, Math.min(LIM, Math.atan2(eyeP.z, eyeP.x)));
+      phi += (to - phi) * Math.min(1, dt * 8);
+    } else {                                      // chưa định vị: cộng dồn góc quay của điện thoại
+      if (yaw == null) { yaw0 = null; return; }
+      if (yaw0 != null) { const d = Math.atan2(Math.sin(yaw - yaw0), Math.cos(yaw - yaw0)); phi = Math.max(-LIM, Math.min(LIM, phi - d)); }
+      yaw0 = yaw;
+    }
+    showScope();
+  }
   const perSec = () => 10 ** +$('rate').value, rateText = () => $('rateO').textContent = nf(+perSec().toPrecision(2)) + ' hạt/s';
   $('rate').addEventListener('input', rateText);
   const playLabel = () => $('play').textContent = running ? 'Dừng bắn' : 'Bắn hạt α';
@@ -143,12 +176,14 @@
   function go(n) {
     step = +n; press('steps', 's', n); all('.step').forEach(x => x.hidden = x.dataset.s !== String(n)); $('panel').scrollTop = 0;
     const v = step > 2 ? 'atom' : 'lab'; if (v !== view) setView(v);
+    if (step === 4) setModel('R');
     recall(); refresh();
   }
   $('steps').onclick = e => e.target.dataset.s && go(e.target.dataset.s);
   all('.go').forEach(b => b.onclick = () => go(b.dataset.go));
   $('viewSeg').onclick = e => e.target.dataset.v && setView(e.target.dataset.v);
-  $('modSeg').onclick = e => { const m = e.target.dataset.m; if (m) { press('modSeg', 'm', m); S.setModels(m); if (view !== 'atom') setView('atom'); } };
+  function setModel(m) { S.setModel(m); all('.modSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); }
+  all('.modSeg').forEach(s => s.onclick = e => { const m = e.target.dataset.m; if (m) { setModel(m); if (view !== 'atom') setView('atom'); } });
 
   const QUIZ = [
     ['Phần lớn hạt α xuyên thẳng qua lá vàng. Điều này cho thấy', ['nguyên tử vàng trung hoà về điện', 'phần lớn thể tích nguyên tử là khoảng trống', 'hạt α không mang điện', 'êlectron rất nhẹ'], 1, 'Hạt α hầu như không đổi hướng vì rất hiếm khi đến gần phần mang điện dương và khối lượng tập trung.'],
@@ -176,7 +211,7 @@
   function frameCam() {
     const far = Math.max(1, 1.45 / camera.aspect);
     orbit.target.set(view === 'lab' ? -.15 : 0, .4, 0);
-    camera.position.set(...(view === 'lab' ? [-.75, 2.5, 3.8] : [0, 3, 4.1])).multiplyScalar(far).add(orbit.target); orbit.update();
+    camera.position.set(...(view === 'lab' ? [-.75, 2.5, 3.8] : [0, 2.1, 2.8])).multiplyScalar(far).add(orbit.target); orbit.update();
   }
   function resize() {
     if (renderer.xr.isPresenting) return;
@@ -189,14 +224,23 @@
   /* ---------- AR ---------- */
   let mode = '3d', xr = null, placed = false;
   const msg = t => { if ($('arMsg').textContent !== t) $('arMsg').textContent = t; $('arMsg').hidden = !t; };
+  const embedded = self !== top, touch = matchMedia('(pointer:coarse)').matches;
+  const canFollow = () => !embedded && (touch || mode !== '3d' || ARKit.motion.yaw != null);
+  if (!embedded) ARKit.startMotion(false);
+  $('followBtn').onclick = async () => {
+    if (follow && !tracked && ARKit.motion.yaw == null) {          // iPhone: lần bấm đầu để xin phép cảm biến
+      await ARKit.startMotion(true); setTimeout(() => noSensor = ARKit.motion.yaw == null, 800); return;
+    }
+    setFollow(!follow); if (follow) ARKit.startMotion(true);
+  };
   $('resetCam').onclick = () => { if (mode === 'xr') { placed = false; S.stage.visible = false; } else frameCam(); };
-  $('arBtn').hidden = self !== top;               // khung nhúng không được cấp camera
+  $('arBtn').hidden = embedded;               // khung nhúng không được cấp camera
   $('card').innerHTML = ARKit.cardSVG();
   ARKit.xrOK().then(ok => $('arXr').hidden = !ok);
   function arUI(on, cls) {
     document.body.classList.toggle('ar', on); document.body.classList.toggle(cls, on); document.body.classList.toggle('fold', on);
     $('arBtn').textContent = on ? 'Thoát AR' : 'Mở AR'; $('panelBtn').hidden = $('arScaleBox').hidden = !on; $('panelBtn').textContent = 'Hiện bảng';
-    if (!on) { mode = '3d'; msg(''); S.stage.visible = true; S.stage.position.set(0, 0, 0); S.stage.quaternion.identity(); S.stage.scale.setScalar(1); }
+    if (!on) { mode = '3d'; tracked = false; msg(''); S.stage.visible = true; S.stage.position.set(0, 0, 0); S.stage.quaternion.identity(); S.stage.scale.setScalar(1); }
   }
   $('panelBtn').onclick = () => { const f = document.body.classList.toggle('fold'); $('panelBtn').textContent = f ? 'Hiện bảng' : 'Ẩn bảng'; $('panelBtn').setAttribute('aria-expanded', !f); if (!f && step === 3) compare(); };
   $('arBtn').onclick = () => {
@@ -208,6 +252,7 @@
   $('printCard').onclick = () => print();
   $('goCam').onclick = async () => {
     $('arErr').textContent = ''; $('goCam').disabled = true;
+    await ARKit.startMotion(true);
     try { await ARKit.startCam($('cam')); mode = 'cam'; $('arDlg').close(); arUI(true, 'cam'); } catch (e) { $('arErr').textContent = e.message; }
     $('goCam').disabled = false;
   };
@@ -226,16 +271,19 @@
   function frame(now, xf) {
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
     if (running) { owed += perSec() * dt; const n = Math.floor(owed); owed -= n; if (n) fire(n, view === 'lab'); }
-    S.step(dt); if (view === 'lab') eyepiece(dt);
+    const dup = view !== 'atom' || step === 3 && !document.body.classList.contains('fold');   // bảng So sánh đã có nút chọn mô hình
+    if ($('modSegView').hidden !== dup) $('modSegView').hidden = dup;
+    followPhone(dt); S.step(dt); if (view === 'lab') eyepiece(dt);
     if (dirty && now - lastUI > 200) { lastUI = now; refresh(); }
     let use = camera; const size = +$('arScale').value;
     if (mode === 'xr') {
-      S.stage.scale.setScalar(.2 * size);
+      S.stage.scale.setScalar(.2 * size); tracked = placed;
       const floor = xf && xr && xr.frame(xf, placed); msg(placed ? '' : floor ? 'Chạm để đặt thí nghiệm' : 'Đưa điện thoại quét chậm quanh mặt bàn');
     } else {
       if (mode === 'cam') {
         const fresh = now - ARKit.cam.seen > 1200, p = ARKit.track(now), locked = now - ARKit.cam.seen <= 1200;
         if (p) { const k = fresh ? 1 : .35; S.stage.position.lerp(p.pos, k); S.stage.quaternion.slerp(p.quat, k); }
+        tracked = locked;
         if (locked) { S.stage.scale.setScalar(.8 * size); arCam.fov = ARKit.fovY(box.clientWidth, box.clientHeight); arCam.updateProjectionMatrix(); use = arCam; }
         else { S.stage.position.set(0, 0, 0); S.stage.quaternion.identity(); S.stage.scale.setScalar(size); }
         msg(locked ? '' : ARKit.cam.warn || 'Đưa thẻ AR vào khung hình, hoặc kéo để xoay mô hình');
@@ -245,7 +293,7 @@
     renderer.render(scene, use);
   }
 
-  playLabel(); natMsg(); rateText(); ang(); predicted(); S.setModels('both'); conditions(); setView('lab'); go(1);
+  playLabel(); natMsg(); rateText(); $('angO').textContent = ''; showScope(); predicted(); setModel('T'); conditions(); setView('lab'); go(1);
   renderer.setAnimationLoop(frame);
   window.Lab = { frame, get mode() { return mode; }, get data() { return data; } };   // dùng khi kiểm thử
 }
